@@ -83,21 +83,41 @@ public async Task<IActionResult> Send(
     return RedirectToAction("Details", "Product", new { id = productId });
 }
 // Displays messages received by the logged-in user.
+
 public async Task<IActionResult> Inbox()
 {
     var userId = _userManager.GetUserId(User);
 
+    if (string.IsNullOrEmpty(userId))
+    {
+        return Challenge();
+    }
+
+    // Retrieve messages sent and received by the logged-in user.
     var messages = await _context.Messages
         .Include(m => m.Sender)
         .Include(m => m.Product)
-        .Where(m => m.ReceiverId == userId)
+        .Where(m => m.SenderId == userId || m.ReceiverId == userId)
         .OrderByDescending(m => m.SentAt)
         .ToListAsync();
 
-    // Mark unread messages as read
+    // Group messages by the other participant and product.
+    var conversations = messages
+        .GroupBy(m => new
+        {
+            OtherUserId = m.SenderId == userId
+                ? m.ReceiverId
+                : m.SenderId,
+            m.ProductId
+        })
+        .Select(g => g.OrderByDescending(m => m.SentAt).First())
+        .OrderByDescending(m => m.SentAt)
+        .ToList();
+
+    // Mark only received messages as read.
     foreach (var message in messages)
     {
-        if (!message.IsRead)
+        if (message.ReceiverId == userId && !message.IsRead)
         {
             message.IsRead = true;
         }
@@ -105,8 +125,9 @@ public async Task<IActionResult> Inbox()
 
     await _context.SaveChangesAsync();
 
-    return View(messages);
+    return View(conversations);
 }
+
     public async Task<IActionResult> Conversation(int productId, string otherUserId)
 {
     var userId = _userManager.GetUserId(User);
