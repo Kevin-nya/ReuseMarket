@@ -1,0 +1,101 @@
+@model ReuseMarket.Models.ViewModels.SellerProfileViewModel
+
+@{
+    ViewData["Title"] = "Seller Profile";
+}
+
+<div class="container mt-4">
+
+    <div class="card mb-4">
+        <div class="card-body text-center">
+
+            @if (!string.IsNullOrEmpty(Model.Seller.ProfilePictureUrl))
+            {
+                <img src="@Model.Seller.ProfilePictureUrl"
+                     alt="Seller profile picture"
+                     class="rounded-circle mb-3"
+                     style="width:120px; height:120px; object-fit:cover;" />
+            }
+            else
+            {
+                <div class="rounded-circle bg-secondary text-white d-flex align-items-center justify-content-center mx-auto mb-3"
+                     style="width:120px; height:120px; font-size:40px;">
+                    @(string.IsNullOrEmpty(Model.Seller.FullName)
+                        ? "?"
+                        : Model.Seller.FullName.Substring(0, 1).ToUpper())
+                </div>
+            }
+
+            <h2>@(Model.Seller.FullName ?? "Seller")</h2>
+
+            <p class="text-muted">
+                @(Model.Seller.Location ?? "Location not provided")
+            </p>
+
+            <p>
+                @(Model.Seller.Bio ?? "This seller has not added a description yet.")
+            </p>
+
+            <small class="text-muted">
+                Member since @Model.Seller.DateJoined.ToString("MMMM yyyy")
+            </small>
+
+        </div>
+    </div>
+
+    <h3 class="mb-3">Products Listed by This Seller</h3>
+
+    @if (Model.Products.Any())
+    {
+        <div class="row">
+
+            @foreach (var product in Model.Products)
+            {
+                <div class="col-md-4 mb-4">
+
+                    <div class="card h-100">
+
+                        @if (!string.IsNullOrEmpty(product.ImageUrl))
+                        {
+                            <img src="@product.ImageUrl"
+                                 class="card-img-top"
+                                 alt="@product.Name"
+                                 style="height:200px; object-fit:cover;" />
+                        }
+
+                        <div class="card-body">
+
+                            <h5 class="card-title">@product.Name</h5>
+
+                            <p class="text-muted">@product.Category</p>
+
+                            <h5 class="text-success">
+                                UGX @product.Price.ToString("N0")
+                            </h5>
+
+                            <p>@product.Location</p>
+
+                            <a asp-controller="Product"
+                               asp-action="Details"
+                               asp-route-id="@product.Id"
+                               class="btn btn-primary">
+                                View Product
+                            </a>
+
+                        </div>
+
+                    </div>
+
+                </div>
+            }
+
+        </div>
+    }
+    else
+    {
+        <div class="alert alert-info">
+            This seller has no active listings.
+        </div>
+    }
+
+</div>

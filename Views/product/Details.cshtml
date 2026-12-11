@@ -61,13 +61,20 @@ ViewData["Title"] = "Product Details";
 
                 <h5 class="card-title">Seller Information</h5>
 
-                @if (Model.Seller != null)
-                {
-                    <p>
-                        <strong>Seller:</strong>
-                        @Model.Seller.FullName
-                    </p>
-                }
+@if (Model.Seller != null)
+{
+    <p>
+        <strong>Seller:</strong>
+        @Model.Seller.FullName
+    </p>
+
+    <a asp-controller="Seller"
+       asp-action="Profile"
+       asp-route-id="@Model.SellerId"
+       class="btn btn-outline-primary btn-sm">
+        View Seller Profile
+    </a>
+}
                 else
                 {
                     <p class="text-muted">
