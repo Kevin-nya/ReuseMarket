@@ -4,14 +4,39 @@
 ViewData["Title"] = "Product Details";
 }
 
-<div class="container mt-4">     <div class="row">
+<div class="container mt-4">
+    <div class="row">
+
     <div class="col-md-6">
-        @if (!string.IsNullOrEmpty(Model.ImageUrl))
+
+        <!-- Product Image Gallery -->
+        @if (Model.Images != null && Model.Images.Any())
+        {
+            <div class="row g-2">
+                @foreach (var image in Model.Images)
+                {
+                    <div class="col-6">
+                        <img src="@image.ImageUrl"
+                             alt="@Model.Name"
+                             class="img-fluid rounded"
+                             style="width:100%; height:220px; object-fit:cover;" />
+                    </div>
+                }
+            </div>
+        }
+        else if (!string.IsNullOrEmpty(Model.ImageUrl))
         {
             <img src="@Model.ImageUrl"
                  alt="@Model.Name"
                  class="img-fluid rounded" />
         }
+        else
+        {
+            <div class="alert alert-secondary">
+                No product images available.
+            </div>
+        }
+
     </div>
 
     <div class="col-md-6">
@@ -61,20 +86,20 @@ ViewData["Title"] = "Product Details";
 
                 <h5 class="card-title">Seller Information</h5>
 
-@if (Model.Seller != null)
-{
-    <p>
-        <strong>Seller:</strong>
-        @Model.Seller.FullName
-    </p>
+                @if (Model.Seller != null)
+                {
+                    <p>
+                        <strong>Seller:</strong>
+                        @Model.Seller.FullName
+                    </p>
 
-    <a asp-controller="Seller"
-       asp-action="Profile"
-       asp-route-id="@Model.SellerId"
-       class="btn btn-outline-primary btn-sm">
-        View Seller Profile
-    </a>
-}
+                    <a asp-controller="Seller"
+                       asp-action="Profile"
+                       asp-route-id="@Model.SellerId"
+                       class="btn btn-outline-primary btn-sm">
+                        View Seller Profile
+                    </a>
+                }
                 else
                 {
                     <p class="text-muted">
@@ -140,4 +165,5 @@ ViewData["Title"] = "Product Details";
 
     </div>
 </div>
+
 </div>

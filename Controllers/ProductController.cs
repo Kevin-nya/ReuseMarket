@@ -14,169 +14,269 @@ namespace ReuseMarket.Controllers
     {
         private readonly ApplicationDbContext _context;
         private readonly UserManager<ApplicationUser> _userManager;
+
         public ProductController(
-    ApplicationDbContext context,
-    UserManager<ApplicationUser> userManager)
-{
-    _context = context;
-    _userManager = userManager;
-}
-      public async Task<IActionResult> Index(string searchString, string category)
-{
-    var products = _context.Products
-    .Include(p => p.Seller)
-    .AsQueryable();
+            ApplicationDbContext context,
+            UserManager<ApplicationUser> userManager)
+        {
+            _context = context;
+            _userManager = userManager;
+        }
 
-    // Search products by name
-    if (!string.IsNullOrEmpty(searchString))
-    {
-        products = products.Where(p =>
-            p.Name.ToLower().Contains(searchString.ToLower()));
-    }
+        // Display products with search and category filtering.
+        public async Task<IActionResult> Index(string searchString, string category)
+        {
+            var products = _context.Products
+                .Include(p => p.Seller)
+                .AsQueryable();
 
-    // Filter products by category
-    if (!string.IsNullOrEmpty(category))
-    {
-        products = products.Where(p =>
-            p.Category == category);
-    }
+            if (!string.IsNullOrEmpty(searchString))
+            {
+                products = products.Where(p =>
+                    p.Name.ToLower().Contains(searchString.ToLower()));
+            }
 
-    return View(await products.ToListAsync());
-}
+            if (!string.IsNullOrEmpty(category))
+            {
+                products = products.Where(p =>
+                    p.Category == category);
+            }
 
+            return View(await products.ToListAsync());
+        }
 
-     public async Task<IActionResult> Details(int id)
-{
-    var product = await _context.Products
-        .Include(p => p.Seller)
-        .FirstOrDefaultAsync(p => p.Id == id);
+        // Display product details and all images.
+        public async Task<IActionResult> Details(int id)
+        {
+            var product = await _context.Products
+                .Include(p => p.Seller)
+                .Include(p => p.Images)
+                .FirstOrDefaultAsync(p => p.Id == id);
 
-    if (product == null)
-    {
-        return NotFound();
-    }
+            if (product == null)
+            {
+                return NotFound();
+            }
 
-    return View(product);
+            return View(product);
+        }
 
-}
-// Opens the product editing page.
-[HttpGet]
-[Authorize]
-public async Task<IActionResult> Edit(int id)
-{
-    var product = await _context.Products
-        .FirstOrDefaultAsync(p => p.Id == id);
+        // Open the product editing page.
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> Edit(int id)
+        {
+            var product = await _context.Products
+                .Include(p => p.Images)
+                .FirstOrDefaultAsync(p => p.Id == id);
 
-    if (product == null)
-    {
-        return NotFound();
-    }
+            if (product == null)
+            {
+                return NotFound();
+            }
 
-    // Ensure only the seller can edit this product.
-    var userId = _userManager.GetUserId(User);
+            var userId = _userManager.GetUserId(User);
 
-    if (product.SellerId != userId)
-    {
-        return Forbid();
-    }
+            if (product.SellerId != userId)
+            {
+                return Forbid();
+            }
 
-    return View(product);
-}
-// Receives and saves the edited product.
-[HttpPost]
-[Authorize]
-[ValidateAntiForgeryToken]
-public async Task<IActionResult> Edit(int id, Product product)
-{
-    if (id != product.Id)
-    {
-        return BadRequest();
-    }
+            return View(product);
+        }
 
-    var existingProduct = await _context.Products
-        .FirstOrDefaultAsync(p => p.Id == id);
+        // Update product details and add new images.
+        [HttpPost]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Edit(
+            int id,
+            Product product,
+            List<IFormFile> imageFiles)
+        {
+            if (id != product.Id)
+            {
+                return BadRequest();
+            }
 
-    if (existingProduct == null)
-    {
-        return NotFound();
-    }
+            var existingProduct = await _context.Products
+                .Include(p => p.Images)
+                .FirstOrDefaultAsync(p => p.Id == id);
 
-    // Ensure only the original seller can edit the product.
-    var userId = _userManager.GetUserId(User);
+            if (existingProduct == null)
+            {
+                return NotFound();
+            }
 
-    if (existingProduct.SellerId != userId)
-    {
-        return Forbid();
-    }
+            var userId = _userManager.GetUserId(User);
 
-    if (!ModelState.IsValid)
-    {
-        return View(product);
-    }
+            if (existingProduct.SellerId != userId)
+            {
+                return Forbid();
+            }
 
-    // Update only the permitted product fields.
-    existingProduct.Name = product.Name;
-    existingProduct.Description = product.Description;
-    existingProduct.Price = product.Price;
-    existingProduct.Category = product.Category;
-    existingProduct.Location = product.Location;
+            // Get newly uploaded images.
+            var newImages = imageFiles?
+                .Where(i => i.Length > 0)
+                .ToList() ?? new List<IFormFile>();
 
-    await _context.SaveChangesAsync();
+            // Ensure the total number of images does not exceed five.
+            if (existingProduct.Images.Count + newImages.Count > 5)
+            {
+                ModelState.AddModelError(
+                    "imageFiles",
+                    "A product can have a maximum of 5 images.");
+            }
 
-    return RedirectToAction("Details", new { id = existingProduct.Id });
-}
-// Opens the product deletion confirmation page.
-[HttpGet]
-[Authorize]
-public async Task<IActionResult> Delete(int id)
-{
-    var product = await _context.Products
-        .FirstOrDefaultAsync(p => p.Id == id);
+            // Validate image extensions and sizes.
+            var allowedExtensions = new[]
+            {
+                ".jpg", ".jpeg", ".png", ".webp"
+            };
 
-    if (product == null)
-    {
-        return NotFound();
-    }
+            foreach (var image in newImages)
+            {
+                string extension = Path.GetExtension(image.FileName)
+                    .ToLowerInvariant();
 
-    var userId = _userManager.GetUserId(User);
+                if (!allowedExtensions.Contains(extension))
+                {
+                    ModelState.AddModelError(
+                        "imageFiles",
+                        "Only JPG, PNG and WEBP images are allowed.");
 
-    if (product.SellerId != userId)
-    {
-        return Forbid();
-    }
+                    break;
+                }
 
-    return View(product);
-}
- // Receives the deletion confirmation.
-[HttpPost, ActionName("Delete")]
-[Authorize]
-[ValidateAntiForgeryToken]
-public async Task<IActionResult> DeleteConfirmed(int id)
-{
-    var product = await _context.Products
-        .FirstOrDefaultAsync(p => p.Id == id);
+                if (image.Length > 5 * 1024 * 1024)
+                {
+                    ModelState.AddModelError(
+                        "imageFiles",
+                        "Each image must not exceed 5 MB.");
 
-    if (product == null)
-    {
-        return NotFound();
-    }
+                    break;
+                }
+            }
 
-    // Verify that the logged-in user owns this product.
-    var userId = _userManager.GetUserId(User);
+            if (!ModelState.IsValid)
+            {
+                return View(existingProduct);
+            }
 
-    if (product.SellerId != userId)
-    {
-        return Forbid();
-    }
+            // Update product information.
+            existingProduct.Name = product.Name;
+            existingProduct.Description = product.Description;
+            existingProduct.Price = product.Price;
+            existingProduct.Category = product.Category;
+            existingProduct.Location = product.Location;
 
-    _context.Products.Remove(product);
+            // Prepare the image upload directory.
+            string uploadsFolder = Path.Combine(
+                Directory.GetCurrentDirectory(),
+                "wwwroot/images/products");
 
-    await _context.SaveChangesAsync();
+            Directory.CreateDirectory(uploadsFolder);
 
-    return RedirectToAction("Index");
-}
+            // Save additional images.
+            foreach (var image in newImages)
+            {
+                string extension = Path.GetExtension(image.FileName)
+                    .ToLowerInvariant();
 
-        // Opens the product creation page.
+                string uniqueFileName =
+                    Guid.NewGuid().ToString() + extension;
+
+                string filePath = Path.Combine(
+                    uploadsFolder,
+                    uniqueFileName);
+
+                using (var fileStream = new FileStream(
+                    filePath,
+                    FileMode.Create))
+                {
+                    await image.CopyToAsync(fileStream);
+                }
+
+                string imageUrl =
+                    "/images/products/" + uniqueFileName;
+
+                var productImage = new ProductImage
+                {
+                    ImageUrl = imageUrl,
+                    ProductId = existingProduct.Id
+                };
+
+                _context.ProductImages.Add(productImage);
+
+                existingProduct.Images.Add(productImage);
+
+                // Set the first image if the product has none.
+                if (string.IsNullOrEmpty(existingProduct.ImageUrl))
+                {
+                    existingProduct.ImageUrl = imageUrl;
+                }
+            }
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction("Details", new
+            {
+                id = existingProduct.Id
+            });
+        }
+
+        // Open the product deletion confirmation page.
+        [HttpGet]
+        [Authorize]
+        public async Task<IActionResult> Delete(int id)
+        {
+            var product = await _context.Products
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            var userId = _userManager.GetUserId(User);
+
+            if (product.SellerId != userId)
+            {
+                return Forbid();
+            }
+
+            return View(product);
+        }
+
+        // Process product deletion.
+        [HttpPost, ActionName("Delete")]
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> DeleteConfirmed(int id)
+        {
+            var product = await _context.Products
+                .FirstOrDefaultAsync(p => p.Id == id);
+
+            if (product == null)
+            {
+                return NotFound();
+            }
+
+            var userId = _userManager.GetUserId(User);
+
+            if (product.SellerId != userId)
+            {
+                return Forbid();
+            }
+
+            _context.Products.Remove(product);
+
+            await _context.SaveChangesAsync();
+
+            return RedirectToAction("Index");
+        }
+
+        // Open the product creation page.
         [HttpGet]
         [Authorize]
         public IActionResult Create()
@@ -184,65 +284,130 @@ public async Task<IActionResult> DeleteConfirmed(int id)
             return View();
         }
 
-        // Receives and saves the submitted product.
-        [Authorize]
+        // Create a product and save up to five images.
         [HttpPost]
-        public async Task<IActionResult> Create(Product product, IFormFile? imageFile)
+        [Authorize]
+        [ValidateAntiForgeryToken]
+        public async Task<IActionResult> Create(
+            Product product,
+            List<IFormFile> imageFiles)
         {
+            // Validate image count.
+            if (imageFiles != null && imageFiles.Count > 5)
+            {
+                ModelState.AddModelError(
+                    "imageFiles",
+                    "You can upload a maximum of 5 images.");
+            }
+
+            // Validate image extensions and sizes.
+            if (imageFiles != null)
+            {
+                var allowedExtensions = new[]
+                {
+                    ".jpg", ".jpeg", ".png", ".webp"
+                };
+
+                foreach (var image in imageFiles)
+                {
+                    if (image.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    string extension = Path.GetExtension(image.FileName)
+                        .ToLowerInvariant();
+
+                    if (!allowedExtensions.Contains(extension))
+                    {
+                        ModelState.AddModelError(
+                            "imageFiles",
+                            "Only JPG, PNG and WEBP images are allowed.");
+
+                        break;
+                    }
+
+                    if (image.Length > 5 * 1024 * 1024)
+                    {
+                        ModelState.AddModelError(
+                            "imageFiles",
+                            "Each image must not exceed 5 MB.");
+
+                        break;
+                    }
+                }
+            }
+
             if (!ModelState.IsValid)
             {
                 return View(product);
             }
 
-            if (imageFile != null && imageFile.Length > 0)
+            // Assign the logged-in seller.
+            product.SellerId = _userManager.GetUserId(User);
+
+            // Save product first.
+            _context.Products.Add(product);
+
+            await _context.SaveChangesAsync();
+
+            // Save product images.
+            if (imageFiles != null)
             {
-                var allowedExtensions = new[] { ".jpg", ".jpeg", ".png", ".webp" };
-
-                var extension = Path.GetExtension(imageFile.FileName).ToLowerInvariant();
-
-                if (!allowedExtensions.Contains(extension))
-                {
-                    ModelState.AddModelError("imageFile",
-                        "Only JPG, PNG and WEBP images are allowed.");
-
-                    return View(product);
-                }
-
-                if (imageFile.Length > 5 * 1024 * 1024)
-                {
-                    ModelState.AddModelError("imageFile",
-                        "Image size must not exceed 5 MB.");
-
-                    return View(product);
-                }
-
                 string uploadsFolder = Path.Combine(
                     Directory.GetCurrentDirectory(),
-                    "wwwroot/images/products"
-                );
+                    "wwwroot/images/products");
 
                 Directory.CreateDirectory(uploadsFolder);
 
-                string uniqueFileName = Guid.NewGuid().ToString() + extension;
+                bool isFirstImage = true;
 
-                string filePath = Path.Combine(uploadsFolder, uniqueFileName);
-
-                using (var fileStream = new FileStream(filePath, FileMode.Create))
+                foreach (var image in imageFiles)
                 {
-                    await imageFile.CopyToAsync(fileStream);
+                    if (image.Length == 0)
+                    {
+                        continue;
+                    }
+
+                    string extension = Path.GetExtension(image.FileName)
+                        .ToLowerInvariant();
+
+                    string uniqueFileName =
+                        Guid.NewGuid().ToString() + extension;
+
+                    string filePath = Path.Combine(
+                        uploadsFolder,
+                        uniqueFileName);
+
+                    using (var fileStream = new FileStream(
+                        filePath,
+                        FileMode.Create))
+                    {
+                        await image.CopyToAsync(fileStream);
+                    }
+
+                    string imageUrl =
+                        "/images/products/" + uniqueFileName;
+
+                    var productImage = new ProductImage
+                    {
+                        ImageUrl = imageUrl,
+                        ProductId = product.Id
+                    };
+
+                    _context.ProductImages.Add(productImage);
+
+                    // Save first image in the older ImageUrl property.
+                    if (isFirstImage)
+                    {
+                        product.ImageUrl = imageUrl;
+                        isFirstImage = false;
+                    }
                 }
 
-                product.ImageUrl = "/images/products/" + uniqueFileName;
+                await _context.SaveChangesAsync();
             }
 
-            // Assign the currently logged-in user as the seller.
-product.SellerId = _userManager.GetUserId(User);
-
-// Save the product to PostgreSQL.
-_context.Products.Add(product);
-
-await _context.SaveChangesAsync();
-            // Return to the products page.
             return RedirectToAction("Index");
         }
     }

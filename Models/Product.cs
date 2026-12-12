@@ -30,5 +30,6 @@ public ApplicationUser? Seller { get; set; }
         public string? ImageUrl { get; set; }
 
         public DateTime DatePosted { get; set; } = DateTime.UtcNow;
+        public List<ProductImage> Images { get; set; } = new List<ProductImage>();
     }
 }

@@ -13,5 +13,7 @@ namespace ReuseMarket.Data
 
         public DbSet<Product> Products { get; set; }
         public DbSet<Message> Messages { get; set; }
+        public DbSet<ProductImage> ProductImages { get; set; }
+        
     }
 }

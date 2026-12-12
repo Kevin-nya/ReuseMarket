@@ -4,33 +4,45 @@
     ViewData["Title"] = "Edit Product";
 }
 
-<div class="container mt-4">
-    <h2>Edit Product</h2>
+<div class="container mt-4 mb-5">
 
-    <form asp-action="Edit" method="post">
+    <h2>Edit Product</h2>
+    <p class="text-muted">Update your product information and images.</p>
+
+    <form asp-action="Edit"
+          method="post"
+          enctype="multipart/form-data">
 
         <input type="hidden" asp-for="Id" />
 
+        <!-- Product Name -->
         <div class="mb-3">
             <label asp-for="Name" class="form-label"></label>
             <input asp-for="Name" class="form-control" />
             <span asp-validation-for="Name" class="text-danger"></span>
         </div>
 
+        <!-- Description -->
         <div class="mb-3">
             <label asp-for="Description" class="form-label"></label>
-            <textarea asp-for="Description" class="form-control"></textarea>
-            <span asp-validation-for="Description" class="text-danger"></span>
+            <textarea asp-for="Description"
+                      class="form-control"
+                      rows="4"></textarea>
+            <span asp-validation-for="Description"
+                  class="text-danger"></span>
         </div>
 
+        <!-- Price -->
         <div class="mb-3">
             <label asp-for="Price" class="form-label"></label>
             <input asp-for="Price" class="form-control" />
             <span asp-validation-for="Price" class="text-danger"></span>
         </div>
 
+        <!-- Category -->
         <div class="mb-3">
             <label asp-for="Category" class="form-label"></label>
+
             <select asp-for="Category" class="form-select">
                 <option value="Electronics">Electronics</option>
                 <option value="Home and Furniture">Home and Furniture</option>
@@ -38,18 +50,139 @@
                 <option value="Books and Education">Books and Education</option>
                 <option value="General Goods">General Goods</option>
             </select>
-            <span asp-validation-for="Category" class="text-danger"></span>
+
+            <span asp-validation-for="Category"
+                  class="text-danger"></span>
         </div>
 
+        <!-- Location -->
         <div class="mb-3">
             <label asp-for="Location" class="form-label"></label>
             <input asp-for="Location" class="form-control" />
-            <span asp-validation-for="Location" class="text-danger"></span>
+            <span asp-validation-for="Location"
+                  class="text-danger"></span>
         </div>
 
-        <button type="submit" class="btn btn-primary">Save Changes</button>
+        <hr />
 
-        <a asp-action="Index" class="btn btn-secondary">Cancel</a>
+        <!-- Existing Images -->
+        <h5>Current Product Images</h5>
+
+        @if (Model.Images != null && Model.Images.Any())
+        {
+            <div class="row g-3 mb-4">
+
+                @foreach (var image in Model.Images)
+                {
+                    <div class="col-6 col-md-3">
+                        <img src="@image.ImageUrl"
+                             alt="@Model.Name"
+                             class="img-fluid rounded"
+                             style="width:100%; height:160px; object-fit:cover;" />
+                    </div>
+                }
+
+            </div>
+        }
+        else
+        {
+            <p class="text-muted">No existing images.</p>
+        }
+
+        <!-- Add More Images -->
+        <div class="mb-3">
+
+            <label class="form-label">Add More Images</label>
+
+            <input type="file"
+                   name="imageFiles"
+                   id="imageFiles"
+                   class="form-control"
+                   accept=".jpg,.jpeg,.png,.webp"
+                   multiple />
+
+            <small class="text-muted">
+                You can upload up to 5 images in total.
+                Each image must not exceed 5 MB.
+            </small>
+
+        </div>
+
+        <!-- Image Preview -->
+        <div id="imagePreview" class="row g-2 mb-3"></div>
+
+        <button type="submit" class="btn btn-primary">
+            Save Changes
+        </button>
+
+        <a asp-action="Index" class="btn btn-secondary">
+            Cancel
+        </a>
 
     </form>
 </div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+
+    <script>
+        const imageInput = document.getElementById("imageFiles");
+        const preview = document.getElementById("imagePreview");
+
+        imageInput.addEventListener("change", function () {
+
+            preview.innerHTML = "";
+
+            const files = Array.from(this.files);
+
+            if (files.length > 5) {
+                alert("You can select a maximum of 5 images.");
+                this.value = "";
+                return;
+            }
+
+            files.forEach(file => {
+
+                const allowedTypes = [
+                    "image/jpeg",
+                    "image/png",
+                    "image/webp"
+                ];
+
+                if (!allowedTypes.includes(file.type)) {
+                    alert("Only JPG, PNG and WEBP images are allowed.");
+                    imageInput.value = "";
+                    preview.innerHTML = "";
+                    return;
+                }
+
+                if (file.size > 5 * 1024 * 1024) {
+                    alert("Each image must not exceed 5 MB.");
+                    imageInput.value = "";
+                    preview.innerHTML = "";
+                    return;
+                }
+
+                const reader = new FileReader();
+
+                reader.onload = function (e) {
+
+                    const column = document.createElement("div");
+                    column.className = "col-6 col-md-3";
+
+                    const img = document.createElement("img");
+                    img.src = e.target.result;
+                    img.className = "img-fluid rounded";
+                    img.style.height = "120px";
+                    img.style.width = "100%";
+                    img.style.objectFit = "cover";
+
+                    column.appendChild(img);
+                    preview.appendChild(column);
+                };
+
+                reader.readAsDataURL(file);
+            });
+        });
+    </script>
+}
