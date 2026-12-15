@@ -85,145 +85,178 @@ namespace ReuseMarket.Controllers
             return View(product);
         }
 
-        // Update product details and add new images.
-        [HttpPost]
-        [Authorize]
-        [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Edit(
-            int id,
-            Product product,
-            List<IFormFile> imageFiles)
+       // Update product details, add new images and remove selected images.
+[HttpPost]
+[Authorize]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> Edit(
+    int id,
+    Product product,
+    List<IFormFile> imageFiles,
+    List<int> imagesToDelete)
+{
+    if (id != product.Id)
+    {
+        return BadRequest();
+    }
+
+    var existingProduct = await _context.Products
+        .Include(p => p.Images)
+        .FirstOrDefaultAsync(p => p.Id == id);
+
+    if (existingProduct == null)
+    {
+        return NotFound();
+    }
+
+    var userId = _userManager.GetUserId(User);
+
+    if (existingProduct.SellerId != userId)
+    {
+        return Forbid();
+    }
+
+    // Identify images belonging to this product that were selected for removal.
+    imagesToDelete ??= new List<int>();
+
+    var imagesBeingRemoved = existingProduct.Images
+        .Where(i => imagesToDelete.Contains(i.Id))
+        .ToList();
+
+    // Get newly uploaded images.
+    var newImages = imageFiles?
+        .Where(i => i.Length > 0)
+        .ToList() ?? new List<IFormFile>();
+
+    // Calculate remaining images after removal.
+    int remainingImages =
+        existingProduct.Images.Count - imagesBeingRemoved.Count;
+
+    // Enforce maximum of five images.
+    if (remainingImages + newImages.Count > 5)
+    {
+        ModelState.AddModelError(
+            "imageFiles",
+            "A product can have a maximum of 5 images.");
+    }
+
+    // Validate uploaded images.
+    var allowedExtensions = new[]
+    {
+        ".jpg", ".jpeg", ".png", ".webp"
+    };
+
+    foreach (var image in newImages)
+    {
+        string extension = Path.GetExtension(image.FileName)
+            .ToLowerInvariant();
+
+        if (!allowedExtensions.Contains(extension))
         {
-            if (id != product.Id)
-            {
-                return BadRequest();
-            }
+            ModelState.AddModelError(
+                "imageFiles",
+                "Only JPG, PNG and WEBP images are allowed.");
 
-            var existingProduct = await _context.Products
-                .Include(p => p.Images)
-                .FirstOrDefaultAsync(p => p.Id == id);
-
-            if (existingProduct == null)
-            {
-                return NotFound();
-            }
-
-            var userId = _userManager.GetUserId(User);
-
-            if (existingProduct.SellerId != userId)
-            {
-                return Forbid();
-            }
-
-            // Get newly uploaded images.
-            var newImages = imageFiles?
-                .Where(i => i.Length > 0)
-                .ToList() ?? new List<IFormFile>();
-
-            // Ensure the total number of images does not exceed five.
-            if (existingProduct.Images.Count + newImages.Count > 5)
-            {
-                ModelState.AddModelError(
-                    "imageFiles",
-                    "A product can have a maximum of 5 images.");
-            }
-
-            // Validate image extensions and sizes.
-            var allowedExtensions = new[]
-            {
-                ".jpg", ".jpeg", ".png", ".webp"
-            };
-
-            foreach (var image in newImages)
-            {
-                string extension = Path.GetExtension(image.FileName)
-                    .ToLowerInvariant();
-
-                if (!allowedExtensions.Contains(extension))
-                {
-                    ModelState.AddModelError(
-                        "imageFiles",
-                        "Only JPG, PNG and WEBP images are allowed.");
-
-                    break;
-                }
-
-                if (image.Length > 5 * 1024 * 1024)
-                {
-                    ModelState.AddModelError(
-                        "imageFiles",
-                        "Each image must not exceed 5 MB.");
-
-                    break;
-                }
-            }
-
-            if (!ModelState.IsValid)
-            {
-                return View(existingProduct);
-            }
-
-            // Update product information.
-            existingProduct.Name = product.Name;
-            existingProduct.Description = product.Description;
-            existingProduct.Price = product.Price;
-            existingProduct.Category = product.Category;
-            existingProduct.Location = product.Location;
-
-            // Prepare the image upload directory.
-            string uploadsFolder = Path.Combine(
-                Directory.GetCurrentDirectory(),
-                "wwwroot/images/products");
-
-            Directory.CreateDirectory(uploadsFolder);
-
-            // Save additional images.
-            foreach (var image in newImages)
-            {
-                string extension = Path.GetExtension(image.FileName)
-                    .ToLowerInvariant();
-
-                string uniqueFileName =
-                    Guid.NewGuid().ToString() + extension;
-
-                string filePath = Path.Combine(
-                    uploadsFolder,
-                    uniqueFileName);
-
-                using (var fileStream = new FileStream(
-                    filePath,
-                    FileMode.Create))
-                {
-                    await image.CopyToAsync(fileStream);
-                }
-
-                string imageUrl =
-                    "/images/products/" + uniqueFileName;
-
-                var productImage = new ProductImage
-                {
-                    ImageUrl = imageUrl,
-                    ProductId = existingProduct.Id
-                };
-
-                _context.ProductImages.Add(productImage);
-
-                existingProduct.Images.Add(productImage);
-
-                // Set the first image if the product has none.
-                if (string.IsNullOrEmpty(existingProduct.ImageUrl))
-                {
-                    existingProduct.ImageUrl = imageUrl;
-                }
-            }
-
-            await _context.SaveChangesAsync();
-
-            return RedirectToAction("Details", new
-            {
-                id = existingProduct.Id
-            });
+            break;
         }
+
+        if (image.Length > 5 * 1024 * 1024)
+        {
+            ModelState.AddModelError(
+                "imageFiles",
+                "Each image must not exceed 5 MB.");
+
+            break;
+        }
+    }
+
+    if (!ModelState.IsValid)
+    {
+        return View(existingProduct);
+    }
+
+    // Update product information.
+    existingProduct.Name = product.Name;
+    existingProduct.Description = product.Description;
+    existingProduct.Price = product.Price;
+    existingProduct.Category = product.Category;
+    existingProduct.Location = product.Location;
+
+    // Prepare upload directory.
+    string uploadsFolder = Path.Combine(
+        Directory.GetCurrentDirectory(),
+        "wwwroot/images/products");
+
+    Directory.CreateDirectory(uploadsFolder);
+
+    // Remove selected images from the database.
+    foreach (var image in imagesBeingRemoved)
+    {
+        existingProduct.Images.Remove(image);
+        _context.ProductImages.Remove(image);
+    }
+
+    // Add new images.
+    foreach (var image in newImages)
+    {
+        string extension = Path.GetExtension(image.FileName)
+            .ToLowerInvariant();
+
+        string uniqueFileName =
+            Guid.NewGuid().ToString() + extension;
+
+        string filePath = Path.Combine(
+            uploadsFolder,
+            uniqueFileName);
+
+        using (var fileStream = new FileStream(
+            filePath,
+            FileMode.Create))
+        {
+            await image.CopyToAsync(fileStream);
+        }
+
+        string imageUrl =
+            "/images/products/" + uniqueFileName;
+
+        var productImage = new ProductImage
+        {
+            ImageUrl = imageUrl,
+            ProductId = existingProduct.Id
+        };
+
+        _context.ProductImages.Add(productImage);
+
+        existingProduct.Images.Add(productImage);
+    }
+
+    // Update the main product image.
+    existingProduct.ImageUrl = existingProduct.Images
+        .FirstOrDefault()?.ImageUrl;
+
+    // Save database changes.
+    await _context.SaveChangesAsync();
+
+    // Delete removed image files from storage.
+    foreach (var image in imagesBeingRemoved)
+    {
+        string fileName = Path.GetFileName(image.ImageUrl);
+
+        string filePath = Path.Combine(
+            uploadsFolder,
+            fileName);
+
+        if (System.IO.File.Exists(filePath))
+        {
+            System.IO.File.Delete(filePath);
+        }
+    }
+
+    return RedirectToAction("Details", new
+    {
+        id = existingProduct.Id
+    });
+}
 
         // Open the product deletion confirmation page.
         [HttpGet]

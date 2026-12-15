@@ -74,11 +74,25 @@
 
                 @foreach (var image in Model.Images)
                 {
-                    <div class="col-6 col-md-3">
+                    <div class="col-6 col-md-3" id="image-@image.Id">
+
                         <img src="@image.ImageUrl"
                              alt="@Model.Name"
                              class="img-fluid rounded"
                              style="width:100%; height:160px; object-fit:cover;" />
+
+                        <input type="checkbox"
+                               name="imagesToDelete"
+                               value="@image.Id"
+                               id="delete-@image.Id"
+                               class="d-none delete-image-checkbox" />
+
+                        <button type="button"
+                                class="btn btn-outline-danger btn-sm w-100 mt-2"
+                                onclick="toggleImageRemoval(@image.Id, this)">
+                            Remove Image
+                        </button>
+
                     </div>
                 }
 
@@ -102,7 +116,7 @@
                    multiple />
 
             <small class="text-muted">
-                You can upload up to 5 images in total.
+                You can have up to 5 images in total.
                 Each image must not exceed 5 MB.
             </small>
 
@@ -123,9 +137,37 @@
 </div>
 
 @section Scripts {
+
     <partial name="_ValidationScriptsPartial" />
 
     <script>
+
+        // Mark or unmark an image for removal.
+        function toggleImageRemoval(imageId, button) {
+
+            const checkbox = document.getElementById("delete-" + imageId);
+            const imageContainer = document.getElementById("image-" + imageId);
+
+            checkbox.checked = !checkbox.checked;
+
+            if (checkbox.checked) {
+
+                imageContainer.style.opacity = "0.4";
+                button.innerText = "Undo Removal";
+                button.classList.remove("btn-outline-danger");
+                button.classList.add("btn-success");
+
+            } else {
+
+                imageContainer.style.opacity = "1";
+                button.innerText = "Remove Image";
+                button.classList.remove("btn-success");
+                button.classList.add("btn-outline-danger");
+
+            }
+        }
+
+        // Preview newly selected images.
         const imageInput = document.getElementById("imageFiles");
         const preview = document.getElementById("imagePreview");
 
@@ -135,29 +177,39 @@
 
             const files = Array.from(this.files);
 
-            if (files.length > 5) {
-                alert("You can select a maximum of 5 images.");
+            const existingImages = document.querySelectorAll(
+                ".delete-image-checkbox:not(:checked)"
+            ).length;
+
+            if (existingImages + files.length > 5) {
+
+                alert("A product can have a maximum of 5 images.");
+
                 this.value = "";
                 return;
             }
 
-            files.forEach(file => {
+            const allowedTypes = [
+                "image/jpeg",
+                "image/png",
+                "image/webp"
+            ];
 
-                const allowedTypes = [
-                    "image/jpeg",
-                    "image/png",
-                    "image/webp"
-                ];
+            for (const file of files) {
 
                 if (!allowedTypes.includes(file.type)) {
+
                     alert("Only JPG, PNG and WEBP images are allowed.");
+
                     imageInput.value = "";
                     preview.innerHTML = "";
                     return;
                 }
 
                 if (file.size > 5 * 1024 * 1024) {
+
                     alert("Each image must not exceed 5 MB.");
+
                     imageInput.value = "";
                     preview.innerHTML = "";
                     return;
@@ -171,6 +223,7 @@
                     column.className = "col-6 col-md-3";
 
                     const img = document.createElement("img");
+
                     img.src = e.target.result;
                     img.className = "img-fluid rounded";
                     img.style.height = "120px";
@@ -182,7 +235,9 @@
                 };
 
                 reader.readAsDataURL(file);
-            });
+            }
+
         });
+
     </script>
 }
