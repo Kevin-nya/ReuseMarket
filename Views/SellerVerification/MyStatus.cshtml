@@ -1,0 +1,85 @@
+@model ReuseMarket.Models.SellerVerification
+
+@{
+    ViewData["Title"] = "My Verification Status";
+}
+
+<div class="container mt-5" style="max-width: 700px;">
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <h2 class="mb-3">My Seller Verification</h2>
+
+            @if (TempData["Success"] != null)
+            {
+                <div class="alert alert-success">
+                    @TempData["Success"]
+                </div>
+            }
+
+            @if (Model == null)
+            {
+                <div class="alert alert-secondary">
+                    You haven't submitted a verification request yet.
+                </div>
+
+                <a asp-action="Request" class="btn btn-primary">
+                    Request Verification
+                </a>
+            }
+            else
+            {
+                <p>
+                    <strong>Request date:</strong>
+                    @Model.DateRequested.ToLocalTime().ToString("dd MMM yyyy")
+                </p>
+
+                <p>
+                    <strong>Your explanation:</strong>
+                </p>
+
+                <div class="border rounded p-3 mb-3">
+                    @Model.Reason
+                </div>
+
+                @if (Model.Status == "Pending")
+                {
+                    <div class="alert alert-warning">
+                        <strong>Pending Review</strong>
+                        <p class="mb-0">
+                            Your verification request is awaiting
+                            administration review.
+                        </p>
+                    </div>
+                }
+                else if (Model.Status == "Approved")
+                {
+                    <div class="alert alert-success">
+                        <strong>Verified Seller</strong>
+                        <p class="mb-0">
+                            Congratulations! Your seller verification
+                            request has been approved.
+                        </p>
+                    </div>
+                }
+                else if (Model.Status == "Rejected")
+                {
+                    <div class="alert alert-danger">
+                        <strong>Request Rejected</strong>
+                        <p class="mb-0">
+                            Your verification request was not approved.
+                            You may submit another request.
+                        </p>
+                    </div>
+
+                    <a asp-action="Request" class="btn btn-primary">
+                        Apply Again
+                    </a>
+                }
+            }
+
+        </div>
+    </div>
+
+</div>

@@ -1,0 +1,58 @@
+@{
+    ViewData["Title"] = "Request Seller Verification";
+}
+
+<div class="container mt-5" style="max-width: 700px;">
+
+    <div class="card shadow-sm">
+        <div class="card-body p-4">
+
+            <h2 class="mb-3">Request Seller Verification</h2>
+
+            <p class="text-muted">
+                Become a verified seller on ReuseMarket.
+                Verification helps buyers feel more confident when
+                purchasing from you.
+            </p>
+
+            <div class="alert alert-info">
+                Explain briefly why you would like your seller
+                account to be verified. Your request will be
+                reviewed by the ReuseMarket administration team.
+            </div>
+
+            <form asp-action="Request" method="post">
+
+                <div class="mb-3">
+                    <label class="form-label">
+                        Why should your account be verified?
+                    </label>
+
+                    <textarea name="reason"
+                              class="form-control"
+                              rows="5"
+                              maxlength="500"
+                              placeholder="Explain why you want to become a verified seller..."
+                              required></textarea>
+
+                    <small class="text-muted">
+                        Maximum 500 characters.
+                    </small>
+                </div>
+
+                <button type="submit" class="btn btn-primary">
+                    Submit Verification Request
+                </button>
+
+                <a asp-controller="Home"
+                   asp-action="Index"
+                   class="btn btn-outline-secondary ms-2">
+                    Cancel
+                </a>
+
+            </form>
+
+        </div>
+    </div>
+
+</div>
