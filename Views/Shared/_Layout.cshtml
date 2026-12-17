@@ -42,6 +42,26 @@
                                     @await Component.InvokeAsync("UnreadMessages")
                                 </a>
                             </li>
+                            @if (User.IsInRole("Admin"))
+{
+    <li class="nav-item">
+        <a class="nav-link"
+           asp-controller="AdminVerification"
+           asp-action="Index">
+            Admin Dashboard
+        </a>
+    </li>
+}
+@if (User.IsInRole("Seller"))
+{
+    <li class="nav-item">
+        <a class="nav-link"
+           asp-controller="SellerVerification"
+           asp-action="Request">
+            Get Verified
+        </a>
+    </li>
+}
 
                             <li class="nav-item">
                                 <form asp-controller="Account" asp-action="Logout" method="post">

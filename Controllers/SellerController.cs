@@ -35,10 +35,14 @@ namespace ReuseMarket.Controllers
                 .OrderByDescending(p => p.DatePosted)
                 .ToListAsync();
 
+            var isVerified = await _context.SellerVerifications
+    .AnyAsync(v => v.SellerId == id && v.Status == "Approved");
+
             var viewModel = new SellerProfileViewModel
             {
                 Seller = seller,
-                Products = products
+                Products = products,
+                IsVerified = isVerified
             };
 
             return View(viewModel);

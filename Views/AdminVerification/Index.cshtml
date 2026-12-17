@@ -1,0 +1,174 @@
+@model IEnumerable<ReuseMarket.Models.SellerVerification>
+
+@{
+    ViewData["Title"] = "Seller Verification Requests";
+}
+
+<div class="container mt-5">
+
+    <h2 class="mb-4">Seller Verification Dashboard</h2>
+    @if (TempData["Success"] != null)
+{
+    <div class="alert alert-success">
+        @TempData["Success"]
+    </div>
+}
+
+@if (TempData["Error"] != null)
+{
+    <div class="alert alert-danger">
+        @TempData["Error"]
+    </div>
+}
+<div class="row g-3 mb-4">
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Total Requests</h6>
+                <h3>@ViewBag.TotalRequests</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Pending</h6>
+                <h3 class="text-warning">@ViewBag.PendingRequests</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Approved</h6>
+                <h3 class="text-success">@ViewBag.ApprovedRequests</h3>
+            </div>
+        </div>
+    </div>
+
+    <div class="col-md-3">
+        <div class="card shadow-sm">
+            <div class="card-body">
+                <h6 class="text-muted">Rejected</h6>
+                <h3 class="text-danger">@ViewBag.RejectedRequests</h3>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+    <p class="text-muted">
+        Review and manage seller verification requests submitted to ReuseMarket.
+    </p>
+
+    <div class="card shadow-sm">
+        <div class="card-body">
+
+            @if (!Model.Any())
+            {
+                <div class="alert alert-info mb-0">
+                    There are currently no seller verification requests.
+                </div>
+            }
+            else
+            {
+                <div class="table-responsive">
+
+                    <table class="table table-hover align-middle">
+
+                        <thead class="table-light">
+                            <tr>
+                                <th>Seller</th>
+                                <th>Email</th>
+                                <th>Reason</th>
+                                <th>Date Requested</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+
+                        <tbody>
+                            @foreach (var request in Model)
+                            {
+                                <tr>
+                                    <td>
+                                        @(request.Seller?.FullName ?? "Unknown Seller")
+                                    </td>
+
+                                    <td>
+                                        @(request.Seller?.Email ?? "N/A")
+                                    </td>
+
+                                    <td style="min-width: 250px;">
+                                        @request.Reason
+                                    </td>
+
+                                    <td>
+                                        @request.DateRequested.ToLocalTime()
+                                            .ToString("dd MMM yyyy")
+                                    </td>
+
+                                    <td>
+                                        @if (request.Status == "Pending")
+                                        {
+                                            <span class="badge bg-warning text-dark">
+                                                Pending
+                                            </span>
+                                        }
+                                        else if (request.Status == "Approved")
+                                        {
+                                            <span class="badge bg-success">
+                                                Approved
+                                            </span>
+                                        }
+                                        else
+                                        {
+                                            <span class="badge bg-danger">
+                                                Rejected
+                                            </span>
+                                        }
+                                    </td>
+                                    <td>
+    @if (request.Status == "Pending")
+    {
+        <div class="d-flex gap-2">
+
+            <form asp-action="Approve" method="post">
+                <input type="hidden" name="id" value="@request.Id" />
+
+                <button type="submit" class="btn btn-sm btn-success">
+                    Approve
+                </button>
+            </form>
+
+            <form asp-action="Reject" method="post">
+                <input type="hidden" name="id" value="@request.Id" />
+
+                <button type="submit" class="btn btn-sm btn-danger">
+                    Reject
+                </button>
+            </form>
+
+        </div>
+    }
+    else
+    {
+        <span class="text-muted">Reviewed</span>
+    }
+</td>
+                                </tr>
+                            }
+                        </tbody>
+
+                    </table>
+
+                </div>
+            }
+
+        </div>
+    </div>
+
+</div>

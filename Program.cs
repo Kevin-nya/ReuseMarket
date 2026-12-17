@@ -24,26 +24,26 @@ var app = builder.Build();
 // Create required Identity roles.
 using (var scope = app.Services.CreateScope())
 {
-var roleManager = scope.ServiceProvider
-.GetRequiredService<RoleManager<IdentityRole>>();
+    var roleManager = scope.ServiceProvider
+    .GetRequiredService<RoleManager<IdentityRole>>();
 
-string[] roles = { "Admin", "Seller" };
+    string[] roles = { "Admin", "Seller" };
 
-foreach (var role in roles)
-{
-    if (!await roleManager.RoleExistsAsync(role))
+    foreach (var role in roles)
     {
-        await roleManager.CreateAsync(new IdentityRole(role));
+        if (!await roleManager.RoleExistsAsync(role))
+        {
+            await roleManager.CreateAsync(new IdentityRole(role));
+        }
     }
-}
 
 }
 
 // Configure the HTTP request pipeline.
 if (!app.Environment.IsDevelopment())
 {
-app.UseExceptionHandler("/Home/Error");
-app.UseHsts();
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
 }
 
 app.UseHttpsRedirection();

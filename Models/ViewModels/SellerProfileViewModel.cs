@@ -1,4 +1,3 @@
-
 using ReuseMarket.Models;
 
 namespace ReuseMarket.Models.ViewModels
@@ -8,5 +7,7 @@ namespace ReuseMarket.Models.ViewModels
         public ApplicationUser Seller { get; set; } = null!;
 
         public List<Product> Products { get; set; } = new List<Product>();
+
+        public bool IsVerified { get; set; }
     }
 }

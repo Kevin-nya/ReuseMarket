@@ -23,7 +23,8 @@ namespace ReuseMarket.Controllers
 
         // Display verification request form.
         [HttpGet]
-        public async Task<IActionResult> Request()
+        [ActionName("Request")]
+        public async Task<IActionResult> RequestForm()
         {
             var sellerId = _userManager.GetUserId(User);
 
@@ -42,7 +43,8 @@ namespace ReuseMarket.Controllers
         // Submit verification request.
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<IActionResult> Request(string reason)
+        [ActionName("Request")]
+        public async Task<IActionResult> SubmitRequest(string reason)
         {
             var sellerId = _userManager.GetUserId(User);
 

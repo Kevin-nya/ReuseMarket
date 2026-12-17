@@ -26,7 +26,20 @@
                 </div>
             }
 
-            <h2>@(Model.Seller.FullName ?? "Seller")</h2>
+            <div class="d-flex justify-content-center align-items-center gap-2 mb-2">
+
+    <h2 class="mb-0">
+        @(Model.Seller.FullName ?? "Seller")
+    </h2>
+
+    @if (Model.IsVerified)
+    {
+        <span class="badge bg-success">
+            ✓ Verified Seller
+        </span>
+    }
+
+</div>
 
             <p class="text-muted">
                 @(Model.Seller.Location ?? "Location not provided")
