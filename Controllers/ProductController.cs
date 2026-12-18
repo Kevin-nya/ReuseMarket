@@ -24,73 +24,82 @@ namespace ReuseMarket.Controllers
             _userManager = userManager;
         }
 
-        // Display products with search and category filtering.
-        public async Task<IActionResult> Index(string searchString, string category)
+       // Display products with search, category filtering and sorting.
+public async Task<IActionResult> Index(
+    string searchString,
+    string category,
+    string sortOrder,
+    string availability)
+{
+    var products = _context.Products
+        .Include(p => p.Seller)
+        .AsQueryable();
+
+    // Search products by name.
+    if (!string.IsNullOrEmpty(searchString))
+    {
+        products = products.Where(p =>
+            p.Name.ToLower().Contains(searchString.ToLower()));
+    }
+
+    // Filter products by category.
+    if (!string.IsNullOrEmpty(category))
+    {
+        products = products.Where(p =>
+            p.Category == category);
+    }
+
+    // Sort products.
+    switch (sortOrder)
+    {
+        case "price_low":
+            products = products.OrderBy(p => p.Price);
+            break;
+
+        case "price_high":
+            products = products.OrderByDescending(p => p.Price);
+            break;
+
+        default:
+            products = products.OrderByDescending(p => p.DatePosted);
+            break;
+    }
+
+    // Filter products by availability.
+if (availability == "available")
+{
+    products = products.Where(p => !p.IsSold);
+}
+else if (availability == "sold")
+{
+    products = products.Where(p => p.IsSold);
+}
+
+    var productList = await products.ToListAsync();
+
+    var viewModel = new List<ProductListingViewModel>();
+
+    foreach (var product in productList)
+    {
+        bool isVerified = false;
+
+        if (product.SellerId != null)
         {
-            var products = _context.Products
-                .Include(p => p.Seller)
-                .AsQueryable();
-
-            if (!string.IsNullOrEmpty(searchString))
-            {
-                products = products.Where(p =>
-                    p.Name.ToLower().Contains(searchString.ToLower()));
-            }
-
-            if (!string.IsNullOrEmpty(category))
-            {
-                products = products.Where(p =>
-                    p.Category == category);
-            }
-
-            var productList = await products
-                .OrderByDescending(p => p.DatePosted)
-                .ToListAsync();
-
-            var viewModel = new List<ProductListingViewModel>();
-
-            foreach (var product in productList)
-            {
-                bool isVerified = false;
-
-                if (product.SellerId != null)
-                {
-                    isVerified = await _context.SellerVerifications
-                        .AnyAsync(v =>
-                            v.SellerId == product.SellerId &&
-                            v.Status == "Approved");
-                }
-
-                viewModel.Add(new ProductListingViewModel
-                {
-                    Product = product,
-                    IsSellerVerified = isVerified
-                });
-            }
-
-            return View(viewModel);
-        }
-
-        // Display product details and all images.
-        public async Task<IActionResult> Details(int id)
-        {
-            var product = await _context.Products
-                .Include(p => p.Seller)
-                .Include(p => p.Images)
-                .FirstOrDefaultAsync(p => p.Id == id);
-
-            if (product == null)
-            {
-                return NotFound();
-            }
-
-            ViewBag.IsSellerVerified = await _context.SellerVerifications
+            isVerified = await _context.SellerVerifications
                 .AnyAsync(v =>
                     v.SellerId == product.SellerId &&
                     v.Status == "Approved");
-
-            return View(product);
         }
+
+        viewModel.Add(new ProductListingViewModel
+        {
+            Product = product,
+            IsSellerVerified = isVerified
+        });
+    }
+
+    return View(viewModel);
+}
             // Open the product editing page.
             [HttpGet]
             [Authorize]

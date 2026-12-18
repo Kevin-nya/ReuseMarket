@@ -10,7 +10,7 @@
 
     <div class="row g-2">
 
-        <div class="col-md-5">
+        <div class="col-md-3">
             <input type="text"
                    name="searchString"
                    value="@Context.Request.Query["searchString"]"
@@ -18,7 +18,7 @@
                    placeholder="Search for products..." />
         </div>
 
-        <div class="col-md-4">
+        <div class="col-md-3">
             <select name="category" class="form-select">
                 <option value="">All Categories</option>
                 <option value="Electronics">Electronics</option>
@@ -29,9 +29,25 @@
             </select>
         </div>
 
-        <div class="col-md-3">
+        <div class="col-md-2">
+            <select name="sortOrder" class="form-select">
+                <option value="">Newest First</option>
+                <option value="price_low">Price: Low to High</option>
+                <option value="price_high">Price: High to Low</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
+            <select name="availability" class="form-select">
+                <option value="">All Products</option>
+                <option value="available">Available Only</option>
+                <option value="sold">Sold Only</option>
+            </select>
+        </div>
+
+        <div class="col-md-2">
             <button type="submit" class="btn btn-primary w-100">
-                Search
+                Apply
             </button>
         </div>
 
