@@ -30,6 +30,7 @@ namespace ReuseMarket.Models
         public string? ImageUrl { get; set; }
 
         public DateTime DatePosted { get; set; } = DateTime.UtcNow;
+        public bool IsSold { get; set; } = false;
         public List<ProductImage> Images { get; set; } = new List<ProductImage>();
     }
 }

@@ -41,6 +41,13 @@ namespace ReuseMarket.Controllers
             {
                 return NotFound();
             }
+            // Prevent buyers from messaging about sold products.
+if (product.IsSold)
+{
+    TempData["MessageError"] = "Sorry, this product has already been sold.";
+
+    return RedirectToAction("Details", "Product", new { id = productId });
+}
 
             // Identify the logged-in buyer.
             var senderId = _userManager.GetUserId(User);

@@ -54,7 +54,20 @@
                      class="product-image" />
             }
 
-            <h3>@product.Name</h3>
+            <div class="d-flex align-items-center gap-2 mb-2">
+
+                <h3 class="mb-0">@product.Name</h3>
+
+                @if (product.IsSold)
+                {
+                    <span class="badge bg-danger">Sold</span>
+                }
+                else
+                {
+                    <span class="badge bg-success">Available</span>
+                }
+
+            </div>
 
             <p>@product.Description</p>
 

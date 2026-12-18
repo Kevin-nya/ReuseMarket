@@ -287,6 +287,36 @@ namespace ReuseMarket.Controllers
                     id = existingProduct.Id
                 });
             }
+            // Mark a product as sold.
+[HttpPost]
+[Authorize]
+[ValidateAntiForgeryToken]
+public async Task<IActionResult> MarkAsSold(int id)
+{
+    var product = await _context.Products
+        .FirstOrDefaultAsync(p => p.Id == id);
+
+    if (product == null)
+    {
+        return NotFound();
+    }
+
+    var userId = _userManager.GetUserId(User);
+
+    if (product.SellerId != userId)
+    {
+        return Forbid();
+    }
+
+    product.IsSold = true;
+
+    await _context.SaveChangesAsync();
+
+    TempData["Success"] = "Your product has been marked as sold.";
+
+    return RedirectToAction("Details", new { id = product.Id });
+}
+
 
             // Open the product deletion confirmation page.
             [HttpGet]

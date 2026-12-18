@@ -41,7 +41,18 @@
 
         <div class="col-md-6">
 
-            <h2>@Model.Name</h2>
+            <div class="d-flex align-items-center gap-2 mb-2">
+    <h2 class="mb-0">@Model.Name</h2>
+
+    @if (Model.IsSold)
+    {
+        <span class="badge bg-danger">Sold</span>
+    }
+    else
+    {
+        <span class="badge bg-success">Available</span>
+    }
+</div>
 
             <h4 class="text-success">
                 UGX @Model.Price.ToString("N0")
@@ -78,8 +89,23 @@
                    class="btn btn-danger">
                     Delete Product
                 </a>
-            }
+            
+            @if (!Model.IsSold)
+{
+    <form asp-action="MarkAsSold"
+          asp-route-id="@Model.Id"
+          method="post"
+          class="mt-2">
 
+        <button type="submit"
+                class="btn btn-success"
+                onclick="return confirm('Are you sure you have sold this product?')">
+            Mark as Sold
+        </button>
+
+    </form>
+}
+}
             <!-- Seller Information -->
             <div class="card mt-4">
                 <div class="card-body">
@@ -122,7 +148,8 @@
                  User.Identity.IsAuthenticated &&
                  Model.SellerId != null &&
                  Model.SellerId != User.FindFirst(
-                     System.Security.Claims.ClaimTypes.NameIdentifier)?.Value)
+                     System.Security.Claims.ClaimTypes.NameIdentifier)?.Value
+                     && !Model.IsSold)
             {
                 <div class="card mt-3">
                     <div class="card-body">
